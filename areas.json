@@ -1,0 +1,14 @@
+{
+  "areas": [
+    {
+      "name": "Kabupaten Serang",
+      "file": "data/gistaru_serang_rtrw.geojson",
+      "industrial_classes": ["Kawasan Industri"]
+    },
+    {
+      "name": "Kabupaten Lebak (Rangkasbitung, Cikulur, Cimarga)",
+      "file": "data/gistaru_lebak_3kec_rtrw.geojson",
+      "industrial_classes": ["Kawasan Peruntukan Industri"]
+    }
+  ]
+}

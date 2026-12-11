@@ -1,11 +1,16 @@
 from flask import Flask, jsonify, request, send_from_directory
+from shapely.geometry import mapping
+from shapely.ops import unary_union
 
 from checker import ZoneChecker
 
 app = Flask(__name__)
 
-# Load the Serang data once, when the server starts (about a second).
-checker = ZoneChecker("data/gistaru_serang_rtrw.geojson")
+# Load every area listed in areas.json once, when the server starts.
+checker = ZoneChecker("areas.json")
+
+# Outer outline of everything we cover, simplified so it is small (about 58 KB).
+COVERAGE = mapping(unary_union([z["geometry"] for z in checker.zones]).simplify(0.0005))
 
 
 @app.after_request
@@ -20,9 +25,19 @@ def home():
     return send_from_directory("static", "index.html")
 
 
+@app.get("/coverage")
+def coverage():
+    return jsonify(COVERAGE)
+
+
+@app.get("/areas")
+def areas():
+    return jsonify([x["name"] for x in checker.areas])
+
+
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "zones": len(checker.zones)})
+    return jsonify({"status": "ok", "zones": len(checker.zones), "areas": checker.areas})
 
 
 @app.get("/check")

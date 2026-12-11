@@ -56,6 +56,8 @@ def check():
     # The outline can be large; skip it with ?outline=false when you only need the text.
     if request.args.get("outline", "true").lower() == "false":
         result["outline"] = None
+        for n in result["nearby"]:
+            n["outline"] = None
     return jsonify(result)
 
 

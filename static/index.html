@@ -58,6 +58,7 @@
 
     let marker = null;
     let outline = null;
+    let nearLayers = [];
 
     function show(html) { document.getElementById("result").innerHTML = html; }
     function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
@@ -71,6 +72,8 @@
 
         if (marker) map.removeLayer(marker);
         if (outline) map.removeLayer(outline);
+        nearLayers.forEach(l => map.removeLayer(l));
+        nearLayers = [];
         marker = L.marker([lat, lon]).addTo(map);
 
         let html = "";
@@ -86,6 +89,20 @@
             }).addTo(map);
             map.fitBounds(outline.getBounds(), { maxZoom: 16 });
           }
+        }
+        // Zones within 50 m: draw their edge (red if industrial) so you can see where they start.
+        data.nearby.forEach(n => {
+          if (!n.outline) return;
+          const layer = L.geoJSON(n.outline, {
+            style: { color: n.industrial ? "#c0392b" : "#e67e22", weight: 3, dashArray: "5 4", fillOpacity: 0.15 }
+          }).addTo(map);
+          layer.bindTooltip(`${n.zone} (${n.meters} m)`, { sticky: true });
+          nearLayers.push(layer);
+        });
+        if (nearLayers.length) {
+          const b = L.latLngBounds([[lat, lon], [lat, lon]]);
+          nearLayers.forEach(l => b.extend(l.getBounds()));
+          map.fitBounds(b, { maxZoom: 18, padding: [40, 40] });
         }
         data.notes.forEach(n => { html += `<div class="note">${esc(n)}</div>`; });
         if (data.regulation) html += `<div class="small">${esc(data.regulation)}</div>`;

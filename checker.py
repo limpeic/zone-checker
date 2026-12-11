@@ -7,9 +7,11 @@ from loader import load_areas
 
 # Serang is in UTM zone 48S (meters). Lat/lon degrees can't give meters.
 _to_meters = Transformer.from_crs("EPSG:4326", "EPSG:32748", always_xy=True).transform
+_to_degrees = Transformer.from_crs("EPSG:32748", "EPSG:4326", always_xy=True).transform
 
 NEAR_METERS = 50   # warn if a different zone is closer than this
 ROUND_TO = 5       # round the distance to the nearest 5 m
+CLIP_METERS = 300  # nearby zones are drawn only within this distance of the point
 
 
 class ZoneChecker:
@@ -29,7 +31,7 @@ class ZoneChecker:
         inside.sort(key=lambda i: self.metric[i].area)
 
         result = {"lat": lat, "lon": lon, "zone": None, "kecamatan": None,
-                  "regency": None, "industrial": False, "regulation": None, "also_in": [], "notes": [], "outline": None}
+                  "regency": None, "industrial": False, "regulation": None, "also_in": [], "notes": [], "outline": None, "nearby": []}
 
         if inside:
             main = self.zones[inside[0]]
@@ -54,10 +56,15 @@ class ZoneChecker:
             if name in skip:
                 continue
             d = point.distance(self.metric[i])
-            if d <= NEAR_METERS and d < close.get(name, 1e9):
-                close[name] = d
-        for name, d in sorted(close.items(), key=lambda kv: kv[1]):
+            if d <= NEAR_METERS and d < close.get(name, (1e9, None))[0]:
+                close[name] = (d, i)
+        window = point.buffer(CLIP_METERS)
+        for name, (d, i) in sorted(close.items(), key=lambda kv: kv[1][0]):
             m = round(d / ROUND_TO) * ROUND_TO
+            # The nearest piece of that zone, cut to a small window, so the reply stays small.
+            piece = transform(_to_degrees, self.metric[i].intersection(window))
+            result["nearby"].append({"zone": name, "meters": m, "industrial": self.zones[i]["industrial"],
+                                     "outline": mapping(piece)})
             if m == 0:
                 result["notes"].append(f"On the boundary with {name}, verify the boundary.")
             else:

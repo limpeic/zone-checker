@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gistaru - Serang zone checker</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#a8281c">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     body { margin: 0; font-family: system-ui, sans-serif; display: flex; height: 100vh; }
@@ -179,6 +181,19 @@
       document.getElementById("lon").value = lon;
       check(lat, lon);
     });
+    // Android "Share" target: Google Maps (or any app) opens Gistaru with
+    // ?title=...&text=...&url=... . Put that text in the paste box and check it.
+    (function () {
+      const q = new URLSearchParams(location.search);
+      const shared = ["text", "url", "title"].map(k => (q.get(k) || "").trim()).filter(Boolean).join("\n");
+      if (!shared) return;
+      document.getElementById("paste").value = shared;
+      history.replaceState(null, "", location.pathname);  // clean the address bar
+      document.getElementById("paste-go").click();
+    })();
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
     // A link ending in ?locate=1 asks for the location as soon as the page opens.
     if (new URLSearchParams(location.search).get("locate") === "1") locate();
   </script>

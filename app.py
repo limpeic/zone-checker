@@ -26,6 +26,17 @@ def home():
     return send_from_directory("static", "index.html")
 
 
+@app.get("/manifest.webmanifest")
+def manifest():
+    return send_from_directory("static", "manifest.webmanifest", mimetype="application/manifest+json")
+
+
+@app.get("/sw.js")
+def service_worker():
+    # Served from the root so it can control the whole site.
+    return send_from_directory("static", "sw.js", mimetype="text/javascript")
+
+
 @app.get("/coverage")
 def coverage():
     return jsonify(COVERAGE)

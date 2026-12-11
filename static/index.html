@@ -21,6 +21,7 @@
     .badge { display: inline-block; padding: 6px 12px; border-radius: 6px; font-weight: 700; font-size: 16px; margin-bottom: 8px; }
     .badge.yes { background: #fbe3e0; color: #a8281c; border: 1px solid #c0392b; }
     .badge.no { background: #eef1f4; color: #444; border: 1px solid #b8c0c8; }
+    textarea { width: 100%; padding: 6px; box-sizing: border-box; font-family: inherit; }
     .small { color: #666; font-size: 12px; margin-top: 10px; }
   </style>
 </head>
@@ -32,6 +33,10 @@
     <label>Latitude <input id="lat" placeholder="-6.17"></label>
     <label>Longitude <input id="lon" placeholder="106.30"></label>
     <button id="go">Check</button>
+    <label>Or paste a Google Maps link or coordinates
+      <textarea id="paste" rows="3" placeholder="https://maps.app.goo.gl/... or -6.28, 106.24"></textarea>
+    </label>
+    <button id="paste-go">Check pasted location</button>
     <div class="small">You can also click the map. The dashed grey line is the area covered. Points outside it have no result.</div>
     <div id="result"></div>
     <div class="small">Source: RTRW Kabupaten Serang (Perda 5/2020) from ATR/BPN GISTARU. Boundaries are approximate, so always verify near an edge.</div>
@@ -116,6 +121,24 @@
       const lat = document.getElementById("lat").value.trim();
       const lon = document.getElementById("lon").value.trim();
       check(lat, lon);
+    });
+
+    document.getElementById("paste-go").addEventListener("click", async () => {
+      show("Reading the pasted text...");
+      try {
+        const resp = await fetch("/parse", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: document.getElementById("paste").value })
+        });
+        const data = await resp.json();
+        if (!resp.ok) { show(`<div class="error">${esc(data.error)}</div>`); return; }
+        document.getElementById("lat").value = data.lat;
+        document.getElementById("lon").value = data.lon;
+        check(data.lat, data.lon);
+      } catch (e) {
+        show(`<div class="error">Could not reach the server.</div>`);
+      }
     });
 
     map.on("click", (e) => {

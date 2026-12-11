@@ -3,6 +3,7 @@ from shapely.geometry import mapping
 from shapely.ops import unary_union
 
 from checker import ZoneChecker
+from locparse import LocationError, extract_coordinates
 
 app = Flask(__name__)
 
@@ -38,6 +39,16 @@ def areas():
 @app.get("/health")
 def health():
     return jsonify({"status": "ok", "zones": len(checker.zones), "areas": checker.areas})
+
+
+@app.post("/parse")
+def parse():
+    text = (request.get_json(silent=True) or {}).get("text", "")
+    try:
+        lat, lon = extract_coordinates(text)
+    except LocationError as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"lat": lat, "lon": lon})
 
 
 @app.get("/check")

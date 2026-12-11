@@ -23,6 +23,12 @@
     .badge.no { background: #eef1f4; color: #444; border: 1px solid #b8c0c8; }
     textarea { width: 100%; padding: 6px; box-sizing: border-box; font-family: inherit; }
     .small { color: #666; font-size: 12px; margin-top: 10px; }
+    /* Phones and narrow windows only: map on top, panel underneath. */
+    @media (max-width: 700px) {
+      body { flex-direction: column; height: 100vh; height: 100dvh; }
+      #map { order: 1; flex: 0 0 42%; min-height: 220px; }
+      #panel { order: 2; width: 100%; flex: 1; border-right: none; border-top: 1px solid #ddd; }
+    }
   </style>
 </head>
 <body>

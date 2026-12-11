@@ -18,6 +18,9 @@
     .zone { font-size: 18px; font-weight: 600; }
     .note { background: #fff4d6; border-left: 4px solid #e0a100; padding: 6px 8px; margin-top: 8px; }
     .error { background: #fde2e2; border-left: 4px solid #c00; padding: 6px 8px; }
+    .badge { display: inline-block; padding: 6px 12px; border-radius: 6px; font-weight: 700; font-size: 16px; margin-bottom: 8px; }
+    .badge.yes { background: #fbe3e0; color: #a8281c; border: 1px solid #c0392b; }
+    .badge.no { background: #eef1f4; color: #444; border: 1px solid #b8c0c8; }
     .small { color: #666; font-size: 12px; margin-top: 10px; }
   </style>
 </head>
@@ -73,6 +76,7 @@
         let html = "";
         if (data.zone) {
           const industrial = data.industrial;
+          html += `<div class="badge ${industrial ? "yes" : "no"}">Industrial zone: ${industrial ? "YES" : "NO"}</div>`;
           html += `<div class="zone">${esc(data.zone)}</div>`;
           html += `<div>${esc(data.kecamatan)}, ${esc(data.regency || "")}</div>`;
           if (data.also_in.length) html += `<div class="small">Also in: ${data.also_in.map(esc).join(", ")}</div>`;

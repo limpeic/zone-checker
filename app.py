@@ -1,4 +1,4 @@
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
 
 from checker import ZoneChecker
 
@@ -13,6 +13,11 @@ def allow_browser_pages(response):
     # Lets a web page on another address call this server (needed for the map page later).
     response.headers["Access-Control-Allow-Origin"] = "*"
     return response
+
+
+@app.get("/")
+def home():
+    return send_from_directory("static", "index.html")
 
 
 @app.get("/health")

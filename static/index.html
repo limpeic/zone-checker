@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gistaru - Serang zone checker</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; display: flex; height: 100vh; }
+    #panel { width: 320px; padding: 16px; overflow-y: auto; box-sizing: border-box; border-right: 1px solid #ddd; }
+    #map { flex: 1; }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    .sub { color: #666; font-size: 13px; margin-bottom: 12px; }
+    label { display: block; font-size: 13px; margin-top: 8px; }
+    input { width: 100%; padding: 6px; box-sizing: border-box; }
+    button { margin-top: 10px; padding: 8px 12px; width: 100%; cursor: pointer; }
+    #result { margin-top: 16px; font-size: 14px; }
+    .zone { font-size: 18px; font-weight: 600; }
+    .note { background: #fff4d6; border-left: 4px solid #e0a100; padding: 6px 8px; margin-top: 8px; }
+    .error { background: #fde2e2; border-left: 4px solid #c00; padding: 6px 8px; }
+    .small { color: #666; font-size: 12px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div id="panel">
+    <h1>Gistaru</h1>
+    <div class="sub">Is this location in an industrial zone? Kabupaten Serang only.</div>
+    <label>Latitude <input id="lat" placeholder="-6.17"></label>
+    <label>Longitude <input id="lon" placeholder="106.30"></label>
+    <button id="go">Check</button>
+    <div class="small">You can also click the map.</div>
+    <div id="result"></div>
+    <div class="small">Source: RTRW Kabupaten Serang (Perda 5/2020) from ATR/BPN GISTARU. Boundaries are approximate, so always verify near an edge.</div>
+  </div>
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map("map").setView([-6.12, 106.15], 10);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    let marker = null;
+    let outline = null;
+
+    function show(html) { document.getElementById("result").innerHTML = html; }
+    function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+    async function check(lat, lon) {
+      show("Checking...");
+      try {
+        const resp = await fetch(`/check?lat=${lat}&lon=${lon}`);
+        const data = await resp.json();
+        if (!resp.ok) { show(`<div class="error">${esc(data.error)}</div>`); return; }
+
+        if (marker) map.removeLayer(marker);
+        if (outline) map.removeLayer(outline);
+        marker = L.marker([lat, lon]).addTo(map);
+
+        let html = "";
+        if (data.zone) {
+          const industrial = data.zone === "Kawasan Industri";
+          html += `<div class="zone">${esc(data.zone)}</div>`;
+          html += `<div>${esc(data.kecamatan)}</div>`;
+          if (data.also_in.length) html += `<div class="small">Also in: ${data.also_in.map(esc).join(", ")}</div>`;
+          if (data.outline) {
+            outline = L.geoJSON(data.outline, {
+              style: { color: industrial ? "#c0392b" : "#2471a3", weight: 2, fillOpacity: 0.25 }
+            }).addTo(map);
+            map.fitBounds(outline.getBounds(), { maxZoom: 16 });
+          }
+        }
+        data.notes.forEach(n => { html += `<div class="note">${esc(n)}</div>`; });
+        if (data.regulation) html += `<div class="small">${esc(data.regulation)}</div>`;
+        show(html);
+      } catch (e) {
+        show(`<div class="error">Could not reach the server.</div>`);
+      }
+    }
+
+    document.getElementById("go").addEventListener("click", () => {
+      const lat = document.getElementById("lat").value.trim();
+      const lon = document.getElementById("lon").value.trim();
+      check(lat, lon);
+    });
+
+    map.on("click", (e) => {
+      const lat = e.latlng.lat.toFixed(6), lon = e.latlng.lng.toFixed(6);
+      document.getElementById("lat").value = lat;
+      document.getElementById("lon").value = lon;
+      check(lat, lon);
+    });
+  </script>
+</body>
+</html>

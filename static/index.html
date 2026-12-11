@@ -33,6 +33,7 @@
     <label>Latitude <input id="lat" placeholder="-6.17"></label>
     <label>Longitude <input id="lon" placeholder="106.30"></label>
     <button id="go">Check</button>
+    <button id="locate">Use my location</button>
     <label>Or paste a Google Maps link or coordinates
       <textarea id="paste" rows="3" placeholder="https://maps.app.goo.gl/... or -6.28, 106.24"></textarea>
     </label>
@@ -68,7 +69,7 @@
     function show(html) { document.getElementById("result").innerHTML = html; }
     function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
 
-    async function check(lat, lon) {
+    async function check(lat, lon, accuracy) {
       show("Checking...");
       try {
         const resp = await fetch(`/check?lat=${lat}&lon=${lon}`);
@@ -110,6 +111,10 @@
           map.fitBounds(b, { maxZoom: 18, padding: [40, 40] });
         }
         data.notes.forEach(n => { html += `<div class="note">${esc(n)}</div>`; });
+        if (accuracy) {
+          const a = Math.round(accuracy);
+          html += `<div class="small">Your phone reports its location is accurate to about ${a} m.${a > 50 ? " That is wider than the 50 m boundary check, so treat the result as approximate." : ""}</div>`;
+        }
         if (data.regulation) html += `<div class="small">${esc(data.regulation)}</div>`;
         show(html);
       } catch (e) {
@@ -141,12 +146,35 @@
       }
     });
 
+    function locate() {
+      if (!navigator.geolocation) { show(`<div class="error">This browser cannot share your location. Paste a link or coordinates instead.</div>`); return; }
+      show("Getting your location...");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude.toFixed(6), lon = pos.coords.longitude.toFixed(6);
+          document.getElementById("lat").value = lat;
+          document.getElementById("lon").value = lon;
+          check(lat, lon, pos.coords.accuracy);
+        },
+        (err) => {
+          const why = err.code === 1 ? "Location permission was denied. Allow it in your browser settings, or paste a link or coordinates instead."
+                    : err.code === 3 ? "Getting your location took too long. Try again outdoors, or paste a link or coordinates."
+                    : "Your location is not available right now. Paste a link or coordinates instead.";
+          show(`<div class="error">${esc(why)}</div>`);
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      );
+    }
+    document.getElementById("locate").addEventListener("click", locate);
+
     map.on("click", (e) => {
       const lat = e.latlng.lat.toFixed(6), lon = e.latlng.lng.toFixed(6);
       document.getElementById("lat").value = lat;
       document.getElementById("lon").value = lon;
       check(lat, lon);
     });
+    // A link ending in ?locate=1 asks for the location as soon as the page opens.
+    if (new URLSearchParams(location.search).get("locate") === "1") locate();
   </script>
 </body>
 </html>
